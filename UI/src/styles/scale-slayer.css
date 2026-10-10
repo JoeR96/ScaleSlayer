@@ -101,6 +101,21 @@
     grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
 }
 
+/* Single column (phones): controls, then the neck, then practice tools, so the neck comes first. */
+@container ss-root (max-width: 639px) {
+    .ss-layout[data-orientation='vertical'] .ss-side {
+        display: contents;
+    }
+
+    .ss-layout[data-orientation='vertical'] .ss-practice {
+        order: 2;
+    }
+
+    .ss-layout[data-orientation='vertical'] .ss-board {
+        order: 1;
+    }
+}
+
 /* Vertical neck in a roomy container: controls on the left stay in view while the neck scrolls. */
 @container ss-root (min-width: 640px) {
     .ss-layout[data-orientation='vertical'] .ss-main {
