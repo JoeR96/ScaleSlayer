@@ -1,16 +1,29 @@
-This file explains how Visual Studio created the project.
+# Changelog
 
-The following tools were used to generate this project:
-- create-vite
+## 2.0.0
 
-The following steps were used to generate this project:
-- Create react project with create-vite: `npm init --yes vite@latest looplearner.web.client -- --template=react`.
-- Update `vite.config.js` to set up proxying and certs.
-- Update `App` component to fetch and display weather information.
-- Create project file (`looplearner.web.client.esproj`).
-- Create `launch.json` to enable debugging.
-- Create `nuget.config` to specify location of the JavaScript Project System SDK (which is used in the first line in `looplearner.web.client.esproj`).
-- Add project to solution.
-- Update proxy endpoint to be the backend server endpoint.
-- Add project to the startup projects list.
-- Write this file.
+### Added
+
+- Vertical neck for narrow spaces. The component measures its own width, so it works embedded in a column as well as full screen.
+- Nine more scales: major pentatonic, blues, harmonic minor, melodic minor, Dorian, Phrygian, Lydian, Mixolydian and Locrian.
+- Scale degree labels, with the root ringed.
+- Tap a note to hear it, and play the selected positions in time.
+- Note and degree quizzes.
+- Shareable links on the standalone site.
+- Props: `headingLevel`, `showTitle`, `standalone`, `orientation`, `defaultRoot`, `defaultScale`, `defaultPositions`, `className`.
+- The scale engine is exported.
+
+### Fixed
+
+- Major and minor positions now follow the CAGED shapes. Version 1 reused the pentatonic boxes, which left notes out of every seven-note position.
+- Notes sat between the strings instead of on them.
+- Positions cut off by the nut or the last fret were missing their partial notes.
+- Text contrast now meets WCAG AA, including white text on the orange selected buttons.
+- Every input has a label. The component renders no `<main>` and no global styles.
+- Two copies on one page no longer share state.
+
+### Changed
+
+- Styles ship as `scale-slayer/style.css` instead of inline styles. Import it once.
+- Tone.js was replaced with a small Web Audio engine. The package went from 438 kB to about 38 kB.
+- The metronome has an accented first beat.

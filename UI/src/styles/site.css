@@ -1,0 +1,33 @@
+/* Page styles for the standalone site only. Not part of the package. */
+:root {
+    color-scheme: dark;
+    background: #141414;
+    font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100dvh;
+    background: #141414;
+}
+
+.site {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 16px;
+}
+
+@media (min-width: 900px) {
+    .site {
+        padding: 32px 24px;
+    }
+}
+
+.site .ss-root {
+    border-radius: 16px;
+}

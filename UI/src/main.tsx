@@ -1,16 +1,17 @@
-import React from 'react';  // This should resolve the issue if you're using an older build setup.
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import './index.css';
-import GuitarFretboard from "./components/Fretboard/GuitarFretboard";
+import { ScaleSlayer } from './index';
+// Hosts import the stylesheet the same way: import 'scale-slayer/style.css'.
+import './styles/scale-slayer.css';
+import './styles/site.css';
 
 const rootElement = document.getElementById('root');
-if (rootElement) {
-    createRoot(rootElement).render(
-        <StrictMode>
-            <GuitarFretboard />
-        </StrictMode>
-    );
-} else {
-    console.error('Root element not found, something naughty happened :(');
-}
+if (!rootElement) throw new Error('Missing #root element');
+
+createRoot(rootElement).render(
+    <StrictMode>
+        <main className="site">
+            <ScaleSlayer standalone />
+        </main>
+    </StrictMode>,
+);

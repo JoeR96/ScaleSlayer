@@ -1,26 +1,66 @@
 {
-  "name": "looplearner.web.client",
-  "private": true,
-  "version": "0.0.0",
+  "name": "scale-slayer",
+  "version": "2.0.0",
+  "description": "Interactive guitar fretboard for learning scales, CAGED positions and the notes on the neck. Works on phones.",
+  "license": "MIT",
+  "author": "Joe Richardson",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JoeR96/ScaleSlayer.git",
+    "directory": "UI"
+  },
+  "homepage": "https://scale-slayer.vercel.app",
+  "keywords": [
+    "guitar",
+    "fretboard",
+    "scales",
+    "music",
+    "react",
+    "caged",
+    "pentatonic",
+    "modes"
+  ],
   "type": "module",
+  "main": "./dist/scale-slayer.cjs",
+  "module": "./dist/scale-slayer.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/scale-slayer.js",
+      "require": "./dist/scale-slayer.cjs"
+    },
+    "./style.css": "./dist/style.css"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:lib": "vite build --config vite.lib.config.ts",
+    "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest",
-    "test:ui": "vitest --ui"
+    "test:ui": "vitest --ui",
+    "prepublishOnly": "npm run typecheck && vitest run && npm run build:lib"
+  },
+  "peerDependencies": {
+    "react": ">=18.2.0",
+    "react-dom": ">=18.2.0"
   },
   "dependencies": {
-    "@types/node": "^22.5.4",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "tone": "^15.0.4",
-    "typescript": "^5.5.4",
     "zustand": "^5.0.2"
   },
   "devDependencies": {
     "@eslint/js": "^9.9.0",
+    "@testing-library/dom": "^10.4.0",
+    "@testing-library/react": "^16.0.1",
+    "@types/node": "^22.7.5",
     "@types/react": "^18.3.5",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
@@ -30,7 +70,12 @@
     "eslint-plugin-react-hooks": "^5.1.0-rc.0",
     "eslint-plugin-react-refresh": "^0.4.9",
     "globals": "^15.9.0",
+    "jsdom": "^25.0.1",
+    "typescript": "^5.6.3",
     "vite": "^5.4.1",
-    "vitest": "^3.2.4"
+    "vite-plugin-dts": "^4.5.4",
+    "vitest": "^3.2.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   }
 }
