@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Note } from '../engine/notes';
 import { Scale, scaleNotes } from '../engine/scales';
-import { answerQuiz, createQuiz, currentQuestion, elapsedSeconds, nextQuestion, QuizState } from './quiz';
+import { answerQuiz, createQuiz, currentQuestion, elapsedSeconds, missedQuestions, nextQuestion, QuizState, revealAnswer } from './quiz';
 
 const seeded = (seed = 1) => () => {
     seed = (seed * 16807) % 2147483647;
@@ -53,6 +53,21 @@ describe('quiz', () => {
         let quiz = createQuiz({ mode: 'note', root: Note.A, scale: Scale.Major, random: seeded(5) });
         quiz = answerQuiz(quiz, at(currentQuestion(quiz)!.target));
         expect(answerQuiz(quiz, at(Note.C))).toBe(quiz);
+    });
+
+    it('counts a revealed answer as missed and lists it for review once', () => {
+        const questions = [{ target: Note.C }, { target: Note.D }, { target: Note.C }];
+        let quiz = createQuiz({ mode: 'note', root: Note.A, scale: Scale.Major, questions });
+        quiz = revealAnswer(quiz);
+        expect(quiz.status).toBe('revealed');
+        expect(answerQuiz(quiz, at(Note.C))).toBe(quiz);
+        quiz = nextQuestion(quiz);
+        quiz = nextQuestion(answerQuiz(quiz, at(Note.D)));
+        quiz = nextQuestion(revealAnswer(quiz));
+        expect(quiz.status).toBe('finished');
+        expect(quiz.results).toEqual([false, true, false]);
+        expect(quiz.score).toBe(1);
+        expect(missedQuestions(quiz)).toEqual([{ target: Note.C }]);
     });
 
     it('finishes after the last question and reports elapsed time', () => {

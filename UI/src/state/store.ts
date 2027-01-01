@@ -5,11 +5,20 @@ import { Note } from '../engine/notes';
 import { POSITION_COUNT } from '../engine/positions';
 import { Scale } from '../engine/scales';
 import { clampBpm } from '../audio/transport';
-import { answerQuiz, createQuiz, nextQuestion, QuizMode, QuizState } from '../quiz/quiz';
+import { answerQuiz, createQuiz, missedQuestions, nextQuestion, QuizMode, QuizState, revealAnswer } from '../quiz/quiz';
 import { FretNote } from '../engine/fretboard';
 import { ShareableState } from './urlState';
 
 export const ALL_POSITIONS: readonly number[] = Array.from({ length: POSITION_COUNT }, (_, i) => i);
+
+/** Best full-round score for each quiz. */
+export type QuizBests = Partial<Record<QuizMode, number>>;
+
+/** Everything that can be set when a store is created. */
+export interface InitialState extends ShareableState {
+    bpm: number;
+    bests: QuizBests;
+}
 
 export interface ScaleSlayerState extends ShareableState {
     bpm: number;
@@ -18,6 +27,9 @@ export interface ScaleSlayerState extends ShareableState {
     /** Position key of the note currently sounding during playback. */
     activeKey: string | null;
     quiz: QuizState | null;
+    bests: QuizBests;
+    /** The round that just finished beat the previous best. */
+    newBest: boolean;
 
     setRoot(root: Note): void;
     setScale(scale: Scale): void;
@@ -31,6 +43,9 @@ export interface ScaleSlayerState extends ShareableState {
     setActiveKey(key: string | null): void;
     startQuiz(mode: QuizMode): void;
     answer(note: FretNote): void;
+    /** Starts a round made of the questions missed in the one that just finished. */
+    reviewMissed(): void;
+    revealAnswer(): void;
     advanceQuiz(): void;
     endQuiz(): void;
 }
@@ -45,15 +60,17 @@ export const DEFAULT_STATE: ShareableState = {
 
 export type ScaleSlayerStore = StoreApi<ScaleSlayerState>;
 
-export const createScaleSlayerStore = (initial: Partial<ShareableState> = {}): ScaleSlayerStore =>
+export const createScaleSlayerStore = (initial: Partial<InitialState> = {}): ScaleSlayerStore =>
     createStore<ScaleSlayerState>()((set, get) => ({
         ...DEFAULT_STATE,
-        ...initial,
         bpm: 90,
+        bests: {},
+        ...initial,
         metronome: false,
         playing: false,
         activeKey: null,
         quiz: null,
+        newBest: false,
 
         setRoot: (root) => set({ root, quiz: null }),
         setScale: (scale) => set({ scale, quiz: null }),
@@ -76,15 +93,34 @@ export const createScaleSlayerStore = (initial: Partial<ShareableState> = {}): S
 
         startQuiz: (mode) => {
             const { root, scale } = get();
-            set({ quiz: createQuiz({ mode, root, scale }), playing: false, activeKey: null });
+            // The metronome's button is hidden during a quiz, so it has to stop here too.
+            set({ quiz: createQuiz({ mode, root, scale }), playing: false, metronome: false, activeKey: null, newBest: false });
+        },
+        reviewMissed: () => {
+            const { quiz } = get();
+            if (!quiz) return;
+            const questions = missedQuestions(quiz);
+            if (questions.length === 0) return;
+            set({ quiz: createQuiz({ mode: quiz.mode, root: quiz.root, scale: quiz.scale, questions }), newBest: false });
+        },
+        revealAnswer: () => {
+            const { quiz } = get();
+            if (quiz) set({ quiz: revealAnswer(quiz) });
         },
         answer: (note) => {
             const { quiz } = get();
             if (quiz) set({ quiz: answerQuiz(quiz, note) });
         },
         advanceQuiz: () => {
-            const { quiz } = get();
-            if (quiz) set({ quiz: nextQuestion(quiz) });
+            const { quiz, bests } = get();
+            if (!quiz) return;
+            const next = nextQuestion(quiz);
+            const finishedRound = next.status === 'finished' && quiz.status !== 'finished' && !next.review;
+            if (finishedRound && next.score > (bests[next.mode] ?? 0)) {
+                set({ quiz: next, bests: { ...bests, [next.mode]: next.score }, newBest: true });
+            } else {
+                set({ quiz: next });
+            }
         },
         endQuiz: () => set({ quiz: null }),
     }));

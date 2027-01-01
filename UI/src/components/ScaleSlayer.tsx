@@ -3,11 +3,12 @@ import { FretNote, midiAt } from '../engine/fretboard';
 import { formatNote, Note } from '../engine/notes';
 import { POSITION_COUNT } from '../engine/positions';
 import { Scale, SCALES } from '../engine/scales';
-import { createScaleSlayerStore, StoreContext, useScaleSlayer, useScaleSlayerStore } from '../state/store';
-import { parseShareable, ShareableState } from '../state/urlState';
+import { loadSaved } from '../state/savedState';
+import { createScaleSlayerStore, InitialState, StoreContext, useScaleSlayer, useScaleSlayerStore } from '../state/store';
+import { parseShareable } from '../state/urlState';
 import { Controls } from './Controls';
 import { Fretboard } from './Fretboard';
-import { useAudio, useElementWidth, useUrlSync } from './hooks';
+import { useAudio, useElementWidth, useFollowPlayback, useSavedSettings, useUrlSync } from './hooks';
 import { Orientation, resolveOrientation } from './neckGeometry';
 import { PracticeBar } from './PracticeBar';
 import { QuizPanel } from './QuizPanel';
@@ -47,6 +48,8 @@ const Body = ({ headingLevel, showTitle, standalone, orientation }: Required<Pic
     const resolved = resolveOrientation(orientation, width);
     const engine = useAudio(store);
     useUrlSync(store, standalone);
+    useSavedSettings(store, standalone);
+    useFollowPlayback(rootRef, resolved === 'vertical');
 
     const root = useScaleSlayer((s) => s.root);
     const scale = useScaleSlayer((s) => s.scale);
@@ -64,7 +67,7 @@ const Body = ({ headingLevel, showTitle, standalone, orientation }: Required<Pic
 
     const scaleName = `${formatNote(root)} ${SCALES[scale].label.toLowerCase()}`;
     const summary = quiz
-        ? 'Quiz in progress'
+        ? (quiz.status === 'finished' ? 'Quiz complete' : 'Quiz in progress')
         : view === 'all' ? `All notes, ${scaleName} highlighted` : `${scaleName}, ${describePositions(positions)}`;
     const boardLabel = `Guitar neck, frets 0 to 22. ${summary}.`;
 
@@ -103,15 +106,19 @@ export const ScaleSlayer = ({
     className,
 }: ScaleSlayerProps) => {
     const [store] = useState(() => {
-        const initial: Partial<ShareableState> = {};
+        const initial: Partial<InitialState> = {};
         if (defaultRoot) initial.root = defaultRoot;
         if (defaultScale) initial.scale = defaultScale;
         if (defaultPositions?.length) {
             const valid = defaultPositions.map((p) => p - 1).filter((p) => p >= 0 && p < POSITION_COUNT);
             if (valid.length) initial.positions = [...new Set(valid)].sort((a, b) => a - b);
         }
-        const fromUrl = standalone && typeof window !== 'undefined' ? parseShareable(window.location.search) : {};
-        return createScaleSlayerStore({ ...initial, ...fromUrl });
+        if (!standalone || typeof window === 'undefined') return createScaleSlayerStore(initial);
+        const saved = loadSaved();
+        const fromUrl = parseShareable(window.location.search);
+        // A link shows exactly what it says, so the remembered view only applies without one.
+        const remembered = Object.keys(fromUrl).length ? { bpm: saved.bpm ?? 90, bests: saved.bests ?? {} } : saved;
+        return createScaleSlayerStore({ ...initial, ...remembered, ...fromUrl });
     });
     const level = Math.min(6, Math.max(1, Math.round(headingLevel))) as ScaleSlayerProps['headingLevel'] & number;
 

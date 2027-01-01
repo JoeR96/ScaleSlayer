@@ -4,6 +4,7 @@ import { playbackSequence } from '../audio/sequence';
 import { Transport } from '../audio/transport';
 import { midiAt, positionKey } from '../engine/fretboard';
 import { playableNotes } from '../engine/positions';
+import { save } from '../state/savedState';
 import { ScaleSlayerStore, useScaleSlayer } from '../state/store';
 import { serializeShareable, ShareableState } from '../state/urlState';
 
@@ -41,8 +42,11 @@ export const useAudio = (store: ScaleSlayerStore): AudioEngine => {
     const bpm = useScaleSlayer((s) => s.bpm);
     const transportRef = useRef<Transport | null>(null);
 
+    // One transport for both, so switching the metronome on or off doesn't restart the scale.
+    const running = playing || metronome;
+
     useEffect(() => {
-        if (!playing && !metronome) return;
+        if (!running) return;
         const transport = new Transport({
             now: () => engine.now(),
             setInterval: (fn, ms) => window.setInterval(fn, ms),
@@ -67,6 +71,8 @@ export const useAudio = (store: ScaleSlayerStore): AudioEngine => {
                     if (store.getState().playing) store.getState().setActiveKey(positionKey(note.position));
                 }, delay);
                 timers.add(timer);
+            } else {
+                step = 0;
             }
         });
 
@@ -76,7 +82,7 @@ export const useAudio = (store: ScaleSlayerStore): AudioEngine => {
             transportRef.current = null;
             store.getState().setActiveKey(null);
         };
-    }, [playing, metronome, engine, store]);
+    }, [running, engine, store]);
 
     useEffect(() => {
         transportRef.current?.setBpm(bpm);
@@ -102,4 +108,51 @@ export const useUrlSync = (store: ScaleSlayerStore, enabled: boolean): void => {
         write(store.getState());
         return store.subscribe(write);
     }, [store, enabled]);
+};
+
+/** Remembers the settings, tempo and best scores between visits. Only used standalone. */
+export const useSavedSettings = (store: ScaleSlayerStore, enabled: boolean): void => {
+    useEffect(() => {
+        if (!enabled) return;
+        return store.subscribe((s, prev) => {
+            if (s.root !== prev.root || s.scale !== prev.scale || s.view !== prev.view || s.labels !== prev.labels
+                || s.positions !== prev.positions || s.bpm !== prev.bpm || s.bests !== prev.bests) save(s);
+        });
+    }, [store, enabled]);
+};
+
+const scrollBehavior = (): ScrollBehavior =>
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+
+/**
+ * Keeps the sounding note on screen during playback. The vertical neck is taller than a phone,
+ * so without this the notes light up out of sight. Scrolling by hand takes over until the next play.
+ */
+export const useFollowPlayback = (ref: RefObject<HTMLElement>, enabled: boolean): void => {
+    const playing = useScaleSlayer((s) => s.playing);
+    const activeKey = useScaleSlayer((s) => s.activeKey);
+    const following = useRef(false);
+
+    useEffect(() => {
+        if (!playing) return;
+        following.current = true;
+        const letGo = () => { following.current = false; };
+        window.addEventListener('wheel', letGo, { passive: true });
+        window.addEventListener('touchmove', letGo, { passive: true });
+        return () => {
+            window.removeEventListener('wheel', letGo);
+            window.removeEventListener('touchmove', letGo);
+        };
+    }, [playing]);
+
+    useEffect(() => {
+        if (!enabled || !playing || !activeKey || !following.current) return;
+        const note = ref.current?.querySelector('.ss-note.is-active');
+        const dock = ref.current?.querySelector('.ss-transport');
+        if (!note?.scrollIntoView) return;
+        const { top, bottom } = note.getBoundingClientRect();
+        const docked = dock && window.getComputedStyle(dock).position === 'sticky';
+        const limit = docked ? Math.min(window.innerHeight, dock.getBoundingClientRect().top) : window.innerHeight;
+        if (top < 0 || bottom > limit) note.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
+    }, [ref, enabled, playing, activeKey]);
 };

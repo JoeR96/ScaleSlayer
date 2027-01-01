@@ -5,7 +5,10 @@ import { ScaleSlayer } from '../index';
 import { Note } from '../engine/notes';
 import { Scale } from '../engine/scales';
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    window.localStorage.clear();
+});
 
 const noteDots = (container: HTMLElement) => container.querySelectorAll('.ss-note');
 
@@ -106,5 +109,35 @@ describe('<ScaleSlayer>', () => {
         expect(screen.getByRole('img').getAttribute('aria-label')).toContain('C# minor');
         fireEvent.click(screen.getByRole('button', { name: 'A' }));
         expect(window.location.search).toBe('?root=G');
+    });
+
+    it('remembers settings and tempo between visits when standalone, but a link wins', () => {
+        window.history.replaceState(null, '', '/');
+        render(<ScaleSlayer standalone />);
+        fireEvent.click(screen.getByRole('button', { name: 'A' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Faster' }));
+        cleanup();
+
+        window.history.replaceState(null, '', '/');
+        render(<ScaleSlayer standalone />);
+        expect(screen.getByRole('img').getAttribute('aria-label')).toContain('A minor pentatonic');
+        expect((screen.getByLabelText('Tempo (BPM)') as HTMLInputElement).value).toBe('95');
+        cleanup();
+
+        window.history.replaceState(null, '', '/?scale=Dorian');
+        render(<ScaleSlayer standalone />);
+        expect(screen.getByRole('img').getAttribute('aria-label')).toContain('C# dorian');
+    });
+
+    it('shows the answer on the neck when asked', () => {
+        const { container } = render(<ScaleSlayer orientation="horizontal" />);
+        fireEvent.click(screen.getByRole('button', { name: 'Find the note' }));
+        const target = container.querySelector('.ss-quiz__prompt strong')!.textContent;
+        fireEvent.click(screen.getByRole('button', { name: 'Show answer' }));
+        const shown = [...container.querySelectorAll('.ss-feedback text')].map((t) => t.textContent);
+        expect(shown.length).toBeGreaterThan(5);
+        expect(new Set(shown)).toEqual(new Set([target]));
+        fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+        expect(screen.getByText('Question 2 of 10')).toBeTruthy();
     });
 });

@@ -14,7 +14,7 @@ interface SegmentedProps<T extends string> {
 function Segmented<T extends string>({ label, value, options, onChange }: SegmentedProps<T>) {
     const id = useId();
     return (
-        <div className="ss-field">
+        <div className="ss-field ss-field--inline">
             <span className="ss-label" id={id}>{label}</span>
             <div className="ss-segmented" role="group" aria-labelledby={id}>
                 {options.map((o) => (

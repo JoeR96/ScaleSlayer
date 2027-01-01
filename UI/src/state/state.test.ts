@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Note } from '../engine/notes';
 import { Scale } from '../engine/scales';
+import { currentQuestion } from '../quiz/quiz';
 import { createScaleSlayerStore, DEFAULT_STATE } from './store';
 import { parseShareable, serializeShareable } from './urlState';
 
@@ -53,5 +54,38 @@ describe('store', () => {
         expect(store.getState().quiz?.questions).toHaveLength(10);
         store.getState().setRoot(Note.A);
         expect(store.getState().quiz).toBeNull();
+    });
+
+    it('stops the metronome when a quiz starts, since its button is hidden', () => {
+        const store = createScaleSlayerStore();
+        store.getState().setMetronome(true);
+        store.getState().startQuiz('note');
+        expect(store.getState().metronome).toBe(false);
+    });
+
+    it('keeps the best full-round score and ignores review rounds', () => {
+        const store = createScaleSlayerStore();
+        const s = () => store.getState();
+        const finish = (misses: number) => {
+            while (s().quiz!.status !== 'finished') {
+                if (s().quiz!.index < misses) s().revealAnswer();
+                else s().answer({ note: currentQuestion(s().quiz!)!.target, position: { stringNumber: 6, fretNumber: 0 } });
+                s().advanceQuiz();
+            }
+        };
+        s().startQuiz('note');
+        finish(2);
+        expect(s().bests).toEqual({ note: 8 });
+        expect(s().newBest).toBe(true);
+
+        s().reviewMissed();
+        expect(s().quiz!.questions.length).toBeLessThanOrEqual(2);
+        finish(0);
+        expect(s().bests).toEqual({ note: 8 });
+
+        s().startQuiz('note');
+        finish(5);
+        expect(s().bests).toEqual({ note: 8 });
+        expect(s().newBest).toBe(false);
     });
 });
