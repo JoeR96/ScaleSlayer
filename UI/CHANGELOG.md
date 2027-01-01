@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- On phones, play, metronome and tempo stay docked at the bottom of the screen, and the neck follows the sounding note.
+- Quiz: progress bar, "Show answer", a list of what you missed, a "Practise missed" round, and your best score.
+- The standalone site remembers your settings, tempo and best scores. A shared link still shows exactly what it says.
+
+### Fixed
+
+- On phones the quiz question was off screen while you looked for the answer. It now stays above the neck.
+- Starting a quiz with the metronome on left it clicking with no way to stop it.
+- Switching the metronome during playback restarted the scale.
+- A failed "Copy link" said nothing.
+- Uneven gaps under the control labels on wide screens.
+
 ## 2.0.0
 
 ### Added

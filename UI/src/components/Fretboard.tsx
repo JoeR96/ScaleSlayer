@@ -3,7 +3,7 @@ import { ALL_FRET_NOTES, FretNote, MAX_FRET, positionKey, STRING_COUNT, STRING_N
 import { formatNote, Note } from '../engine/notes';
 import { notesInPositions } from '../engine/positions';
 import { degreeOf, Scale, scaleNotes } from '../engine/scales';
-import { QuizState } from '../quiz/quiz';
+import { currentQuestion, QuizState } from '../quiz/quiz';
 import { createNeckGeometry, NOTE_RADIUS, Orientation } from './neckGeometry';
 import { inkFor, NOTE_COLORS } from './noteColors';
 
@@ -73,6 +73,10 @@ export const Fretboard = memo(function Fretboard(props: FretboardProps) {
     const g = useMemo(() => createNeckGeometry(orientation), [orientation]);
     const { dots, tapAll } = useDots(props);
     const feedback = quiz?.feedback ?? null;
+    const revealed = quiz?.status === 'revealed' ? currentQuestion(quiz) : undefined;
+    const answers = revealed
+        ? (tapAll ? ALL_FRET_NOTES : dots.map((d) => d.note)).filter((n) => n.note === revealed.target)
+        : [];
     const strings = Array.from({ length: STRING_COUNT }, (_, i) => i + 1);
     const frets = Array.from({ length: MAX_FRET + 1 }, (_, i) => i);
     const fontSize = 13;
@@ -162,6 +166,22 @@ export const Fretboard = memo(function Fretboard(props: FretboardProps) {
                         );
                     })}
                 </g>
+
+                {answers.length > 0 && (
+                    <g className="ss-feedback is-correct" pointerEvents="none">
+                        {answers.map((n) => {
+                            const c = g.noteCenter(n.position);
+                            return (
+                                <g key={positionKey(n.position)}>
+                                    <circle cx={c.x} cy={c.y} r={NOTE_RADIUS + 2} />
+                                    <text x={c.x} y={c.y} dominantBaseline="central" textAnchor="middle" fontSize={13}>
+                                        {formatNote(n.note)}
+                                    </text>
+                                </g>
+                            );
+                        })}
+                    </g>
+                )}
 
                 {feedback && (() => {
                     const n = ALL_FRET_NOTES.find((x) => positionKey(x.position) === feedback.key);

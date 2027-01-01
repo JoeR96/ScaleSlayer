@@ -101,18 +101,96 @@
     grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
 }
 
+/* No practice panel beside the quiz, so it takes the full width. */
+.ss-layout[data-orientation='horizontal'] .ss-quiz {
+    grid-column: 1 / -1;
+}
+
 /* Single column (phones): controls, then the neck, then practice tools, so the neck comes first. */
 @container ss-root (max-width: 639px) {
     .ss-layout[data-orientation='vertical'] .ss-side {
         display: contents;
     }
 
+    /* Play, metronome and tempo stay docked at the bottom while the neck scrolls. */
     .ss-layout[data-orientation='vertical'] .ss-practice {
+        display: contents;
+    }
+
+    .ss-layout[data-orientation='vertical'] .ss-transport,
+    .ss-layout[data-orientation='vertical'] .ss-more {
         order: 2;
+        background: var(--ss-surface);
+        border: 1px solid var(--ss-border);
+        border-radius: 14px;
+    }
+
+    .ss-layout[data-orientation='vertical'] .ss-more {
+        padding: 16px;
+    }
+
+    .ss-layout[data-orientation='vertical'] .ss-transport {
+        position: sticky;
+        bottom: max(8px, env(safe-area-inset-bottom));
+        z-index: 2;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 8px;
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .ss-layout[data-orientation='vertical'] .ss-field--play {
+        flex: 1 1 140px;
+    }
+
+    .ss-layout[data-orientation='vertical'] .ss-field--play .ss-practice__row {
+        flex-wrap: nowrap;
+    }
+
+    .ss-layout[data-orientation='vertical'] .ss-button--metronome {
+        flex: none;
+        padding: 0 12px;
+    }
+
+    .ss-layout[data-orientation='vertical'] .ss-field--tempo {
+        flex: 1 1 148px;
+    }
+
+    .ss-layout[data-orientation='vertical'] .ss-transport .ss-label,
+    .ss-layout[data-orientation='vertical'] .ss-dock-hide {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    /* The question stays above the neck while you scroll to find the answer. */
+    .ss-layout[data-orientation='vertical'] .ss-quiz {
+        position: sticky;
+        top: 8px;
+        z-index: 2;
+        gap: 8px;
+        padding: 12px;
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .ss-layout[data-orientation='vertical'] .ss-quiz__prompt strong {
+        font-size: 32px;
     }
 
     .ss-layout[data-orientation='vertical'] .ss-board {
         order: 1;
+    }
+}
+
+/* Label beside the two-way switches, to get the neck higher up the screen. Stops where .ss-row goes to columns. */
+@container ss-root (max-width: 553px) {
+    .ss-layout[data-orientation='vertical'] .ss-field--inline {
+        grid-template-columns: 64px minmax(0, 1fr);
+        align-items: center;
     }
 }
 
@@ -144,6 +222,7 @@
 
 .ss-field {
     display: grid;
+    align-content: start;
     gap: 8px;
     min-width: 0;
 }
@@ -155,6 +234,13 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--ss-muted);
+}
+
+.ss-transport,
+.ss-more {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
 }
 
 .ss-hint {
@@ -219,6 +305,12 @@
 
 .ss-chip {
     padding: 0 6px;
+}
+
+/* Six across doesn't fit 44px each on the narrowest phones; let them shrink rather than overlap. */
+.ss-keys .ss-chip,
+.ss-positions .ss-chip {
+    min-width: 0;
 }
 
 .ss-button {
@@ -316,13 +408,6 @@
     border-radius: 2px;
 }
 
-.ss-icon--tick {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    border: 2px solid currentColor;
-}
-
 /* ---------- Form controls ---------- */
 
 .ss-select {
@@ -387,6 +472,40 @@
 }
 
 /* ---------- Quiz ---------- */
+
+.ss-quiz:focus {
+    outline: none;
+}
+
+.ss-quiz__progress {
+    display: flex;
+    gap: 4px;
+}
+
+.ss-quiz__progress span {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--ss-border);
+}
+
+.ss-quiz__progress .is-current {
+    background: var(--ss-text);
+}
+
+.ss-quiz__progress .is-right {
+    background: var(--ss-good);
+}
+
+.ss-quiz__progress .is-missed {
+    background: var(--ss-bad);
+}
+
+.ss-quiz__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
 
 .ss-quiz__meta {
     display: flex;

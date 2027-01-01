@@ -33,7 +33,12 @@ export interface QuizState {
     score: number;
     /** Whether the current question has had a wrong tap. */
     missed: boolean;
-    status: 'asking' | 'correct' | 'finished';
+    /** "revealed" means the player gave up and is being shown the answer. */
+    status: 'asking' | 'correct' | 'revealed' | 'finished';
+    /** One entry per finished question: true when it was right first time. */
+    results: boolean[];
+    /** A short round built from the questions missed last time. Never counts towards the best score. */
+    review: boolean;
     feedback: QuizFeedback | null;
     startedAt: number;
     finishedAt: number | null;
@@ -46,6 +51,8 @@ export interface QuizSetup {
     random?: () => number;
     now?: number;
     length?: number;
+    /** Ask exactly these instead of picking at random. Makes this a review round. */
+    questions?: QuizQuestion[];
 }
 
 /** Picks length items, never the same one twice in a row. */
@@ -59,9 +66,11 @@ const pickSequence = <T>(items: readonly T[], length: number, random: () => numb
     return out;
 };
 
-export const createQuiz = ({ mode, root, scale, random = Math.random, now = Date.now(), length = QUIZ_LENGTH }: QuizSetup): QuizState => {
+export const createQuiz = ({ mode, root, scale, random = Math.random, now = Date.now(), length = QUIZ_LENGTH, questions: given }: QuizSetup): QuizState => {
     let questions: QuizQuestion[];
-    if (mode === 'note') {
+    if (given) {
+        questions = given;
+    } else if (mode === 'note') {
         questions = pickSequence(CHROMATIC, length, random).map((target) => ({ target }));
     } else {
         const names = scaleNotes(root, scale);
@@ -72,7 +81,7 @@ export const createQuiz = ({ mode, root, scale, random = Math.random, now = Date
     return {
         mode, root, scale, questions,
         index: 0, score: 0, missed: false,
-        status: 'asking', feedback: null,
+        status: 'asking', results: [], review: given !== undefined, feedback: null,
         startedAt: now, finishedAt: null,
     };
 };
@@ -95,14 +104,29 @@ export const answerQuiz = (state: QuizState, tapped: FretNote): QuizState => {
     };
 };
 
-/** Moves on after a correct answer, or finishes the round. */
+/** Gives up on the current question. It counts as missed. */
+export const revealAnswer = (state: QuizState): QuizState =>
+    state.status === 'asking' ? { ...state, missed: true, status: 'revealed', feedback: null } : state;
+
+/** The questions that were not right first time, each listed once. */
+export const missedQuestions = (state: QuizState): QuizQuestion[] => {
+    const seen = new Set<Note>();
+    return state.questions.filter((q, i) => {
+        if (state.results[i] !== false || seen.has(q.target)) return false;
+        seen.add(q.target);
+        return true;
+    });
+};
+
+/** Moves on after a correct or revealed answer, or finishes the round. */
 export const nextQuestion = (state: QuizState, now = Date.now()): QuizState => {
-    if (state.status !== 'correct') return state;
+    if (state.status !== 'correct' && state.status !== 'revealed') return state;
+    const results = [...state.results, !state.missed];
     const index = state.index + 1;
     if (index >= state.questions.length) {
-        return { ...state, status: 'finished', feedback: null, finishedAt: now };
+        return { ...state, results, status: 'finished', feedback: null, finishedAt: now };
     }
-    return { ...state, index, missed: false, status: 'asking', feedback: null };
+    return { ...state, results, index, missed: false, status: 'asking', feedback: null };
 };
 
 export const elapsedSeconds = (state: QuizState, now = Date.now()): number =>
